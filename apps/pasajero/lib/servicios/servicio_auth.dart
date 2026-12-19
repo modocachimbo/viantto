@@ -28,15 +28,35 @@ abstract class ServicioAuth {
 }
 
 /// Modo demo: guarda la sesión en el teléfono. El código es 123456.
+/// Si el almacenamiento no está disponible (algunos navegadores), la sesión
+/// queda solo en memoria.
 class ServicioAuthDemo implements ServicioAuth {
   String _celular = '';
+  final Map<String, String> _memoria = {};
+
+  Future<String?> _leer(String clave) async {
+    try {
+      return (await SharedPreferences.getInstance()).getString(clave);
+    } catch (_) {
+      return _memoria[clave];
+    }
+  }
+
+  Future<void> _guardar(String clave, String? valor) async {
+    valor == null ? _memoria.remove(clave) : _memoria[clave] = valor;
+    try {
+      final p = await SharedPreferences.getInstance();
+      valor == null ? await p.remove(clave) : await p.setString(clave, valor);
+    } catch (_) {
+      // Sin almacenamiento: queda en memoria.
+    }
+  }
 
   @override
   Future<Usuario?> usuarioActual() async {
-    final p = await SharedPreferences.getInstance();
-    final cel = p.getString('celular');
+    final cel = await _leer('celular');
     if (cel == null) return null;
-    return Usuario('demo-$cel', p.getString('nombre') ?? '', cel);
+    return Usuario('demo-$cel', await _leer('nombre') ?? '', cel);
   }
 
   @override
@@ -51,24 +71,19 @@ class ServicioAuthDemo implements ServicioAuth {
     if (codigo != Config.codigoDemo) {
       throw const FormatException('El código no es correcto.');
     }
-    final p = await SharedPreferences.getInstance();
-    await p.setString('celular', _celular);
-    return Usuario('demo-$_celular', p.getString('nombre') ?? '', _celular);
+    await _guardar('celular', _celular);
+    return Usuario('demo-$_celular', await _leer('nombre') ?? '', _celular);
   }
 
   @override
   Future<Usuario> guardarNombre(String nombre) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString('nombre', nombre);
-    final cel = p.getString('celular') ?? _celular;
+    await _guardar('nombre', nombre);
+    final cel = await _leer('celular') ?? _celular;
     return Usuario('demo-$cel', nombre, cel);
   }
 
   @override
-  Future<void> cerrarSesion() async {
-    final p = await SharedPreferences.getInstance();
-    await p.remove('celular');
-  }
+  Future<void> cerrarSesion() => _guardar('celular', null);
 }
 
 /// Firebase Authentication con SMS. El perfil se guarda en usuarios/{uid}.
