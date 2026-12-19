@@ -1,0 +1,13 @@
+# Icono de la app. Regenerar con: ver README (se generan con flutter_launcher_icons ^0.14 en un proyecto aparte)
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icono/viantto-icono-app-oscuro.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#0D2B24"
+  adaptive_icon_foreground: assets/icono/viantto-icono-adaptativo.png
+  web:
+    generate: true
+    image_path: assets/icono/viantto-icono-app-oscuro.png
+    background_color: "#0D2B24"
+    theme_color: "#0D2B24"

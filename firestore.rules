@@ -1,0 +1,76 @@
+rules_version = '2';
+
+// Reglas de seguridad de Viantto.
+// Los cambios importantes (crear viaje, aceptar, cobrar) los hacen las
+// Cloud Functions; desde las apps solo se permite lo mínimo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function conectado() {
+      return request.auth != null;
+    }
+    function soy(uid) {
+      return conectado() && request.auth.uid == uid;
+    }
+    function esConductor() {
+      return conectado() &&
+        exists(/databases/$(database)/documents/conductores/$(request.auth.uid));
+    }
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // Perfil del pasajero.
+    match /usuarios/{uid} {
+      allow read: if soy(uid);
+      allow create: if soy(uid) && request.resource.data.rol == 'pasajero';
+      allow update: if soy(uid) && soloCambia(['nombre', 'fotoUrl', 'lugares']);
+
+      match /favoritos/{conductorId} {
+        allow read, delete: if soy(uid);
+      }
+    }
+
+    // Datos públicos del conductor (los ve el pasajero en las ofertas).
+    match /conductores/{cid} {
+      allow read: if conectado();
+      // El conductor solo cambia su estado en línea y su ubicación.
+      allow update: if soy(cid) && soloCambia(['enLinea', 'ubicacion', 'actualizadoEn']);
+    }
+
+    // Tarifas y ajustes que edita el administrador.
+    match /config/{doc} {
+      allow read: if conectado();
+    }
+
+    match /solicitudes/{id} {
+      allow read: if conectado() && (
+        resource.data.pasajeroId == request.auth.uid ||
+        resource.data.conductorId == request.auth.uid ||
+        (resource.data.estado == 'buscando' && esConductor())
+      );
+      // Pasajero: confirma que subió. Conductor: actualiza su posición.
+      allow update: if conectado() && (
+        (resource.data.pasajeroId == request.auth.uid && soloCambia(['pasajeroAbordo'])) ||
+        (resource.data.conductorId == request.auth.uid && soloCambia(['posicionConductor', 'minutos']))
+      );
+
+      match /ofertas/{cid} {
+        allow read: if conectado() && (
+          get(/databases/$(database)/documents/solicitudes/$(id)).data.pasajeroId == request.auth.uid ||
+          request.auth.uid == cid
+        );
+        // El pasajero puede rechazar una oferta.
+        allow update: if conectado() &&
+          get(/databases/$(database)/documents/solicitudes/$(id)).data.pasajeroId == request.auth.uid &&
+          soloCambia(['estado']) && request.resource.data.estado == 'rechazada';
+      }
+
+      // El PIN solo lo ve el pasajero.
+      match /privado/{doc} {
+        allow read: if conectado() &&
+          get(/databases/$(database)/documents/solicitudes/$(id)).data.pasajeroId == request.auth.uid;
+      }
+    }
+  }
+}
