@@ -16,7 +16,10 @@ class PanelInicio extends StatelessWidget {
 
   Future<void> _buscar(BuildContext context) async {
     final pedido = context.read<Pedido>();
-    final lugar = await abrirBuscador(context, titulo: '¿A dónde vamos?');
+    final lugar = await abrirBuscador(
+      context,
+      titulo: pedido.esEnvio ? '¿A dónde lo llevamos?' : '¿A dónde vamos?',
+    );
     if (lugar != null) pedido.elegirDestino(lugar);
   }
 
@@ -42,6 +45,8 @@ class PanelInicio extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          _SelectorServicio(pedido: p),
+          const SizedBox(height: 14),
           Text(
             nombre.isEmpty ? saludo : '$saludo, $nombre',
             style: const TextStyle(
@@ -52,12 +57,15 @@ class PanelInicio extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            '¿A dónde vamos hoy?',
+            p.esEnvio ? '¿Qué enviamos hoy?' : '¿A dónde vamos hoy?',
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w800, fontSize: 24),
           ),
           const SizedBox(height: 14),
-          _Buscador(onTap: () => _buscar(context)),
+          _Buscador(
+            texto: p.esEnvio ? '¿A dónde lo llevamos?' : 'Buscar destino',
+            onTap: () => _buscar(context),
+          ),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -81,9 +89,9 @@ class PanelInicio extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          const Text(
-            'Elige cómo viajar',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          Text(
+            p.esEnvio ? 'Elige cómo enviar' : 'Elige cómo viajar',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           Row(
@@ -104,7 +112,7 @@ class PanelInicio extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const _TarjetaPromo(),
+          _TarjetaPromo(envio: p.esEnvio),
           const SizedBox(height: 10),
           for (final l in sugeridos.take(2))
             _FilaLugar(
@@ -126,13 +134,14 @@ class PanelInicio extends StatelessWidget {
 
 /// Buscador grande, como en las apps más usadas.
 class _Buscador extends StatelessWidget {
-  const _Buscador({required this.onTap});
+  const _Buscador({required this.texto, required this.onTap});
+  final String texto;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Buscar destino',
+    label: texto,
     excludeSemantics: true,
     child: Material(
       color: VColores.fondo,
@@ -155,10 +164,11 @@ class _Buscador extends StatelessWidget {
                 child: const Icon(Icons.search, color: VColores.lima, size: 20),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Buscar destino',
-                  style: TextStyle(
+                  texto,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: VColores.grisTexto,
@@ -243,7 +253,8 @@ class _Atajo extends StatelessWidget {
 
 /// Tarjeta oscura que explica la idea de Viantto.
 class _TarjetaPromo extends StatelessWidget {
-  const _TarjetaPromo();
+  const _TarjetaPromo({required this.envio});
+  final bool envio;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -258,12 +269,12 @@ class _TarjetaPromo extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Tú pones el precio',
+                envio ? 'Envíos al toque' : 'Tú pones el precio',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -272,7 +283,9 @@ class _TarjetaPromo extends StatelessWidget {
               ),
               SizedBox(height: 4),
               Text(
-                'Ofrece cuánto quieres pagar y elige a tu conductor.',
+                envio
+                    ? 'Documentos, paquetes o tu compra de la tienda. Tú pones el precio.'
+                    : 'Ofrece cuánto quieres pagar y elige a tu conductor.',
                 style: TextStyle(
                   fontSize: 12,
                   height: 1.35,
@@ -289,7 +302,10 @@ class _TarjetaPromo extends StatelessWidget {
             color: VColores.blanco.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const IlustracionVehiculo(TipoVehiculo.mototaxi, ancho: 84),
+          child: IlustracionVehiculo(
+            envio ? TipoVehiculo.moto : TipoVehiculo.mototaxi,
+            ancho: 84,
+          ),
         ),
       ],
     ),
@@ -361,4 +377,115 @@ class _FilaLugar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pestañas de servicio arriba del panel: Viajes, Envíos y Comida.
+class _SelectorServicio extends StatelessWidget {
+  const _SelectorServicio({required this.pedido});
+  final Pedido pedido;
+
+  static const _iconos = {
+    Servicio.viaje: Icons.local_taxi_rounded,
+    Servicio.envio: Icons.inventory_2_rounded,
+    Servicio.comida: Icons.restaurant_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: VColores.fondo,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      children: [
+        for (final s in Servicio.values)
+          Expanded(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Semantics(
+                  selected: s == pedido.servicio,
+                  button: true,
+                  child: Material(
+                    color: s == pedido.servicio
+                        ? VColores.noche
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        if (s == Servicio.comida) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Pronto: pide comida de los restaurantes de Huacho.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        pedido.elegirServicio(s);
+                      },
+                      child: SizedBox(
+                        height: 40,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _iconos[s],
+                              size: 17,
+                              color: s == pedido.servicio
+                                  ? VColores.lima
+                                  : VColores.noche,
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                s.nombre,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: s == pedido.servicio
+                                      ? VColores.blanco
+                                      : VColores.noche,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (s == Servicio.comida)
+                  Positioned(
+                    top: -8,
+                    right: 2,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: VColores.lima,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'Pronto',
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
+                          color: VColores.noche,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }

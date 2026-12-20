@@ -25,6 +25,14 @@ class Pedido extends ChangeNotifier {
   final Set<Preferencia> preferencias = {};
   String comentario = '';
 
+  /// Viaje de personas o envío de cosas.
+  Servicio servicio = Servicio.viaje;
+  TipoPaquete paquete = TipoPaquete.pequeno;
+  String recibeNombre = '';
+  String recibeTelefono = '';
+
+  bool get esEnvio => servicio == Servicio.envio;
+
   String? solicitudId;
   List<Oferta> ofertas = const [];
   Oferta? aceptada;
@@ -61,6 +69,32 @@ class Pedido extends ChangeNotifier {
     etapa = e;
     notifyListeners();
   }
+
+  void elegirServicio(Servicio s) {
+    if (s == Servicio.comida) return; // Llega en una siguiente etapa.
+    servicio = s;
+    // Para envíos la moto es lo más rápido y barato.
+    if (s == Servicio.envio && tipo == TipoVehiculo.taxi) {
+      tipo = TipoVehiculo.moto;
+    } else if (s == Servicio.viaje && tipo == TipoVehiculo.moto) {
+      tipo = TipoVehiculo.taxi;
+    }
+    precio = sugerido;
+    notifyListeners();
+  }
+
+  void elegirPaquete(TipoPaquete p) {
+    paquete = p;
+    if (p == TipoPaquete.grande &&
+        (tipo == TipoVehiculo.moto || tipo == TipoVehiculo.taxi)) {
+      tipo = TipoVehiculo.carga;
+      precio = sugerido;
+    }
+    notifyListeners();
+  }
+
+  /// Celular peruano de 9 dígitos que empieza con 9.
+  static bool celularValido(String t) => RegExp(r'^9\d{8}$').hasMatch(t);
 
   void elegirTipo(TipoVehiculo t) {
     tipo = t;
@@ -123,6 +157,11 @@ class Pedido extends ChangeNotifier {
   Future<void> buscarConductor() async {
     final d = destino;
     if (d == null) return;
+    if (esEnvio && !celularValido(recibeTelefono)) {
+      error = 'Escribe el celular de quien recibe (9 dígitos).';
+      notifyListeners();
+      return;
+    }
     cargando = true;
     error = null;
     notifyListeners();
@@ -134,8 +173,12 @@ class Pedido extends ChangeNotifier {
           tipo: tipo,
           precio: precio,
           pago: pago,
-          preferencias: {...preferencias},
+          preferencias: esEnvio ? const {} : {...preferencias},
           comentario: comentario,
+          servicio: servicio,
+          paquete: esEnvio ? paquete : null,
+          recibeNombre: esEnvio ? recibeNombre.trim() : '',
+          recibeTelefono: esEnvio ? recibeTelefono : '',
         ),
       );
       solicitudId = creada.id;
@@ -148,7 +191,9 @@ class Pedido extends ChangeNotifier {
         notifyListeners();
       });
     } catch (e) {
-      error = 'No pudimos publicar tu viaje. Revisa tu conexión.';
+      error = esEnvio
+          ? 'No pudimos publicar tu envío. Revisa tu conexión.'
+          : 'No pudimos publicar tu viaje. Revisa tu conexión.';
     } finally {
       cargando = false;
       notifyListeners();

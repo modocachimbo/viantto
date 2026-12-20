@@ -21,7 +21,11 @@ import {
   MINUTOS_BUSQUEDA,
   MetodoPago,
   PAGOS,
+  PAQUETES,
   PREFERENCIAS,
+  SERVICIOS,
+  Servicio,
+  celularValido,
   Punto,
   SEGUNDOS_OFERTA,
   TIPOS,
@@ -104,6 +108,19 @@ export const crearSolicitud = onCall(async (req) => {
   if (!precioPermitido(tipo, km, precio)) {
     throw new HttpsError("invalid-argument", "El precio está muy por debajo de lo justo para ese viaje.");
   }
+  const servicio = (d.servicio ?? "viaje") as Servicio;
+  if (!SERVICIOS.includes(servicio)) throw new HttpsError("invalid-argument", "Servicio no válido.");
+  let envio: Record<string, string> | null = null;
+  if (servicio === "envio") {
+    const e = (d.envio ?? {}) as Record<string, unknown>;
+    const paquete = texto(e.paquete, 20);
+    if (!PAQUETES.includes(paquete)) throw new HttpsError("invalid-argument", "Tipo de paquete no válido.");
+    const recibeTelefono = texto(e.recibeTelefono, 9);
+    if (!celularValido(recibeTelefono)) {
+      throw new HttpsError("invalid-argument", "El celular de quien recibe no es válido.");
+    }
+    envio = { paquete, recibeNombre: texto(e.recibeNombre, 60), recibeTelefono, detalle: texto(e.detalle, 120) };
+  }
   const preferencias = Array.isArray(d.preferencias)
     ? d.preferencias.filter((p): p is string => typeof p === "string" && PREFERENCIAS.includes(p))
     : [];
@@ -129,6 +146,8 @@ export const crearSolicitud = onCall(async (req) => {
       pasajeroId,
       pasajeroNombre: texto(perfil.nombre, 60),
       pasajeroCalificacion: perfil.calificacion ?? 5,
+      servicio,
+      envio,
       origen,
       destino,
       distanciaKm: Math.round(km * 10) / 10,

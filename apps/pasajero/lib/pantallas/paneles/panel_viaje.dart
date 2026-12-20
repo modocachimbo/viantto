@@ -23,14 +23,17 @@ class PanelViaje extends StatelessWidget {
     final estado = s?.estado ?? EstadoViaje.conductorEnCamino;
     final minutos = s?.minutos ?? o.minutosLlegada;
 
+    final envio = p.esEnvio;
     final (etiqueta, titulo) = switch (estado) {
       EstadoViaje.conductorLlego => (
         'Tu conductor llegó',
-        'Dale el PIN y sube',
+        envio ? 'Entrégale el paquete y el PIN' : 'Dale el PIN y sube',
       ),
       EstadoViaje.enViaje => (
-        'En viaje a ${p.destino?.nombre ?? ''}',
-        'Llegas en $minutos min',
+        envio
+            ? 'Llevando tu envío a ${p.destino?.nombre ?? ''}'
+            : 'En viaje a ${p.destino?.nombre ?? ''}',
+        envio ? 'Se entrega en $minutos min' : 'Llegas en $minutos min',
       ),
       _ => ('Tu conductor llega en', '$minutos min · dale el PIN'),
     };
@@ -199,7 +202,9 @@ class PanelViaje extends StatelessWidget {
           const SizedBox(height: 14),
           if (!enViaje && !p.abordo)
             BotonPrimario(
-              texto: 'Ya subí al vehículo',
+              texto: p.esEnvio
+                  ? 'Ya entregué el paquete'
+                  : 'Ya subí al vehículo',
               onPressed: p.confirmarAbordaje,
             ),
           if (!enViaje && p.abordo)

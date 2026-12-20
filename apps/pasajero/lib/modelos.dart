@@ -106,6 +106,29 @@ enum TipoVehiculo {
       math.max(minimo, (base + porKm * km).round());
 }
 
+/// Servicios de Viantto: llevar personas, llevar cosas y, más adelante,
+/// pedidos de restaurantes.
+enum Servicio {
+  viaje('Viajes'),
+  envio('Envíos'),
+  comida('Comida');
+
+  final String nombre;
+  const Servicio(this.nombre);
+}
+
+/// Qué se manda en un envío.
+enum TipoPaquete {
+  documentos('Documentos', 'Sobres y papeles'),
+  pequeno('Paquete pequeño', 'Cabe en una mochila'),
+  compra('Compra de tienda', 'El conductor recoge tu pedido'),
+  grande('Bulto grande', 'Mejor en carga o mototaxi');
+
+  final String nombre;
+  final String descripcion;
+  const TipoPaquete(this.nombre, this.descripcion);
+}
+
 enum MetodoPago {
   efectivo('Efectivo'),
   yape('Yape'),
@@ -240,9 +263,25 @@ class SolicitudViaje {
     required this.pago,
     required this.preferencias,
     this.comentario = '',
+    this.servicio = Servicio.viaje,
+    this.paquete,
+    this.recibeNombre = '',
+    this.recibeTelefono = '',
   });
 
+  final Servicio servicio;
+  final TipoPaquete? paquete;
+  final String recibeNombre;
+  final String recibeTelefono;
+
   Map<String, dynamic> aMapa() => {
+    'servicio': servicio.name,
+    if (servicio == Servicio.envio)
+      'envio': {
+        'paquete': paquete?.name,
+        'recibeNombre': recibeNombre,
+        'recibeTelefono': recibeTelefono,
+      },
     'origen': origen.aMapa(),
     'destino': destino.aMapa(),
     'tipoVehiculo': tipo.name,

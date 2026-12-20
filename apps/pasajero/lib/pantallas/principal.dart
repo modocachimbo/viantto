@@ -132,7 +132,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                     NavigationDestination(
                       icon: Icon(Icons.receipt_long_outlined),
                       selectedIcon: Icon(Icons.receipt_long),
-                      label: 'Viajes',
+                      label: 'Actividad',
                     ),
                     NavigationDestination(
                       icon: Icon(Icons.account_balance_wallet_outlined),

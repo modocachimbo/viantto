@@ -20,7 +20,8 @@ Guía rápida para ubicar cada cosa sin abrir todo el código.
 - `lib/pantallas/carga.dart`: pantalla de carga animada.
 - `lib/pantallas/bienvenida.dart`: presentación, número, código y nombre.
 - `lib/pantallas/principal.dart`: mapa + panel según la etapa, barra inferior (Inicio, Viajes, Pagos, Perfil).
-- `lib/pantallas/pestanas.dart`: pestañas Viajes, Pagos y Perfil.
+- `lib/pantallas/pestanas.dart`: pestañas Actividad, Pagos y Perfil.
+- Servicios (enum `Servicio` en modelos.dart): Viajes y Envíos funcionan; Comida aparece como "Pronto". Envíos usa el mismo flujo de oferta con paquete y quien recibe (`_DetalleEnvio` en panel_armar.dart); en Functions, `crearSolicitud` guarda `servicio` y `envio`.
 - `lib/pantallas/paneles/panel_inicio.dart`: saludo, buscador, vehículos, lugares.
 - `lib/pantallas/paneles/panel_armar.dart`: ruta, vehículo, precio, pago, preferencias.
 - `lib/pantallas/paneles/panel_buscando.dart`: ofertas en vivo, subir precio, aceptar o rechazar.

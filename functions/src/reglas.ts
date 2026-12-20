@@ -10,6 +10,16 @@ export const TIPOS: TipoVehiculo[] = ["taxi", "mototaxi", "moto", "carga"];
 export const PAGOS: MetodoPago[] = ["efectivo", "yape", "plin"];
 export const PREFERENCIAS = ["conductora", "mascota", "equipaje", "aire", "silencio"];
 
+/** Servicios de la app: llevar personas o llevar cosas. */
+export type Servicio = "viaje" | "envio";
+export const SERVICIOS: Servicio[] = ["viaje", "envio"];
+export const PAQUETES = ["documentos", "pequeno", "compra", "grande"];
+
+/** Celular peruano: 9 dígitos que empiezan con 9. */
+export function celularValido(t: string): boolean {
+  return /^9\d{8}$/.test(t);
+}
+
 /** Tarifa sugerida: base + porKm × km, con un mínimo. En soles. */
 export const TARIFAS: Record<TipoVehiculo, { base: number; porKm: number; minimo: number }> = {
   taxi: { base: 3.0, porKm: 1.25, minimo: 6 },

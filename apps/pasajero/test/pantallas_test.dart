@@ -63,13 +63,38 @@ void main() {
     }
   }
 
+  for (final tamano in const [Size(390, 844), Size(1024, 768)]) {
+    for (final etapa in const [Etapa.inicio, Etapa.armar, Etapa.enCamino]) {
+      testWidgets('Envío en $etapa a $tamano', (t) async {
+        t.view.physicalSize = tamano;
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final p = _pedidoEn(etapa)..servicio = Servicio.envio;
+        await t.pumpWidget(_app(p, tamano));
+        await t.pump(const Duration(seconds: 1));
+        expect(t.takeException(), isNull);
+      });
+    }
+  }
+
+  test('Un envío pide el celular de quien recibe', () async {
+    final p = Pedido(ServicioViajesDemo())
+      ..elegirServicio(Servicio.envio)
+      ..destino = LugaresConocidos.todos[1];
+    expect(p.tipo, TipoVehiculo.moto);
+    p.recibeTelefono = '12345';
+    await p.buscarConductor();
+    expect(p.error, isNotNull);
+    expect(p.etapa, isNot(Etapa.buscando));
+  });
+
   testWidgets('Pestañas Viajes, Pagos y Perfil', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(_app(_pedidoEn(Etapa.inicio), const Size(390, 844)));
     for (final (pestana, texto) in const [
-      ('Viajes', 'Mis viajes'),
+      ('Actividad', 'Mi actividad'),
       ('Pagos', 'Tu forma de pago preferida'),
       ('Perfil', 'Cerrar sesión'),
     ]) {

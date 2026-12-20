@@ -29,11 +29,14 @@ class PanelArmar extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back),
               ),
               const SizedBox(width: 4),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Arma tu viaje',
+                  p.esEnvio ? 'Arma tu envío' : 'Arma tu viaje',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               Text(
@@ -64,6 +67,10 @@ class PanelArmar extends StatelessWidget {
               ],
             ],
           ),
+          if (p.esEnvio) ...[
+            const SizedBox(height: 12),
+            _DetalleEnvio(pedido: p),
+          ],
           const SizedBox(height: 12),
           _TarjetaPrecio(pedido: p),
           const SizedBox(height: 12),
@@ -88,14 +95,16 @@ class PanelArmar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          _MasOpciones(pedido: p),
+          if (!p.esEnvio) _MasOpciones(pedido: p),
           if (p.error != null) ...[
             const SizedBox(height: 8),
             Text(p.error!, style: const TextStyle(color: VColores.peligro)),
           ],
           const SizedBox(height: 14),
           BotonPrimario(
-            texto: 'Buscar ${p.tipo.nombre.toLowerCase()} por S/ ${p.precio}',
+            texto: p.esEnvio
+                ? 'Enviar en ${p.tipo.nombre.toLowerCase()} por S/ ${p.precio}'
+                : 'Buscar ${p.tipo.nombre.toLowerCase()} por S/ ${p.precio}',
             cargando: p.cargando,
             onPressed: p.buscarConductor,
           ),
@@ -225,7 +234,9 @@ class _Ruta extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
-              pedido.origen.nombre,
+              pedido.esEnvio
+                  ? 'Recoger en: ${pedido.origen.nombre}'
+                  : pedido.origen.nombre,
               () async {
                 final l = await abrirBuscador(
                   context,
@@ -245,7 +256,9 @@ class _Ruta extends StatelessWidget {
                   border: Border.all(color: VColores.noche, width: 2),
                 ),
               ),
-              pedido.destino?.nombre ?? 'Elige destino',
+              pedido.esEnvio
+                  ? 'Entregar en: ${pedido.destino?.nombre ?? '…'}'
+                  : pedido.destino?.nombre ?? 'Elige destino',
               () async {
                 final l = await abrirBuscador(
                   context,
@@ -443,4 +456,95 @@ class _BotonRedondo extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Qué se envía y quién lo recibe.
+class _DetalleEnvio extends StatelessWidget {
+  const _DetalleEnvio({required this.pedido});
+  final Pedido pedido;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = pedido;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: VColores.fondo,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            '¿Qué envías?',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in TipoPaquete.values)
+                Pastilla(
+                  texto: t.nombre,
+                  activa: t == p.paquete,
+                  onTap: () => p.elegirPaquete(t),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            p.paquete.descripcion,
+            style: const TextStyle(fontSize: 11.5, color: VColores.grisTexto),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            '¿Quién recibe?',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  initialValue: p.recibeNombre,
+                  onChanged: (v) => p.recibeNombre = v,
+                  maxLength: 60,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    hintText: 'Nombre',
+                    prefixIcon: Icon(Icons.person_outline, size: 20),
+                    counterText: '',
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextFormField(
+                  initialValue: p.recibeTelefono,
+                  onChanged: (v) => p.recibeTelefono = v,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(9),
+                  ],
+                  decoration: const InputDecoration(
+                    hintText: 'Celular',
+                    prefixIcon: Icon(Icons.phone_outlined, size: 20),
+                    isDense: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'El conductor lo llamará al llegar para entregarlo.',
+            style: TextStyle(fontSize: 11.5, color: VColores.grisTexto),
+          ),
+        ],
+      ),
+    );
+  }
 }

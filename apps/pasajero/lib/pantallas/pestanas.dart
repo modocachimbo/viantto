@@ -92,8 +92,8 @@ class PestanaViajes extends StatelessWidget {
         padding: EdgeInsets.zero,
         children: [
           const _Cabecera(
-            titulo: 'Mis viajes',
-            subtitulo: 'Tus viajes y los lugares a los que fuiste.',
+            titulo: 'Mi actividad',
+            subtitulo: 'Tus viajes, envíos y lugares recientes.',
           ),
           _Cuerpo(
             children: [

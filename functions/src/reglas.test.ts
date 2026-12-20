@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  celularValido,
   conductorHabilitado,
   dentroDeZona,
   generarPin,
@@ -44,4 +45,10 @@ test("conductor habilitado durante la prueba o con pago al día", () => {
 test("el PIN tiene 4 dígitos", () => {
   assert.equal(generarPin(() => 0), "1000");
   assert.equal(generarPin(() => 0.9999), "9999");
+});
+
+test("celular de quien recibe un envío", () => {
+  assert.equal(celularValido("987654321"), true);
+  assert.equal(celularValido("87654321"), false);
+  assert.equal(celularValido("187654321"), false);
 });
