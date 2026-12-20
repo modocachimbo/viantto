@@ -19,7 +19,8 @@ Guía rápida para ubicar cada cosa sin abrir todo el código.
 - `lib/servicios/lugares.dart`: lugares conocidos de Huacho y Huaura para el buscador.
 - `lib/pantallas/carga.dart`: pantalla de carga animada.
 - `lib/pantallas/bienvenida.dart`: presentación, número, código y nombre.
-- `lib/pantallas/principal.dart`: mapa + panel según la etapa, menú lateral.
+- `lib/pantallas/principal.dart`: mapa + panel según la etapa, barra inferior (Inicio, Viajes, Pagos, Perfil).
+- `lib/pantallas/pestanas.dart`: pestañas Viajes, Pagos y Perfil.
 - `lib/pantallas/paneles/panel_inicio.dart`: saludo, buscador, vehículos, lugares.
 - `lib/pantallas/paneles/panel_armar.dart`: ruta, vehículo, precio, pago, preferencias.
 - `lib/pantallas/paneles/panel_buscando.dart`: ofertas en vivo, subir precio, aceptar o rechazar.
@@ -27,7 +28,8 @@ Guía rápida para ubicar cada cosa sin abrir todo el código.
 - `lib/pantallas/paneles/panel_fin.dart`: pago Yape/Plin, estrellas, propina, favorito.
 - `lib/pantallas/buscar_destino.dart`: buscador de lugares.
 - `lib/pantallas/seguridad.dart`: centro de seguridad y compartir viaje.
-- `lib/widgets/mapa.dart`: mapa dibujado (demo) o Google Maps.
+- `lib/widgets/mapa.dart`: mapa dibujado (demo: manzanas, parques, avenidas con nombre, playa) o Google Maps.
+- `lib/widgets/ilustraciones.dart`: dibujos a color de cada vehículo, placa peruana, avatar del conductor, insignias.
 - `lib/widgets/panel.dart`: panel inferior en celular y lateral en tablet.
 - `lib/widgets/comunes.dart`: logo, botones, pastillas, tarjetas de vehículo, avatar.
 - `assets/logos/`: logos SVG. `assets/icono/`: icono y splash. `assets/fonts/`: Montserrat.

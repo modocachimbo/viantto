@@ -63,6 +63,23 @@ void main() {
     }
   }
 
+  testWidgets('Pestañas Viajes, Pagos y Perfil', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(_app(_pedidoEn(Etapa.inicio), const Size(390, 844)));
+    for (final (pestana, texto) in const [
+      ('Viajes', 'Mis viajes'),
+      ('Pagos', 'Tu forma de pago preferida'),
+      ('Perfil', 'Cerrar sesión'),
+    ]) {
+      await t.tap(find.text(pestana));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text(texto), findsOneWidget);
+      expect(t.takeException(), isNull);
+    }
+  });
+
   test('Precio sugerido respeta el mínimo', () {
     expect(TipoVehiculo.taxi.precioSugerido(0), TipoVehiculo.taxi.minimo);
     expect(TipoVehiculo.taxi.precioSugerido(4), 8);

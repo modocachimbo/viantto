@@ -6,6 +6,7 @@ import '../../modelos.dart';
 import '../../servicios/lugares.dart';
 import '../../tema.dart';
 import '../../widgets/comunes.dart';
+import '../../widgets/ilustraciones.dart';
 import '../../widgets/panel.dart';
 import '../buscar_destino.dart';
 
@@ -43,7 +44,11 @@ class PanelInicio extends StatelessWidget {
         children: [
           Text(
             nombre.isEmpty ? saludo : '$saludo, $nombre',
-            style: const TextStyle(fontSize: 13, color: VColores.grisTexto),
+            style: const TextStyle(
+              fontSize: 13,
+              color: VColores.grisTexto,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
@@ -51,34 +56,36 @@ class PanelInicio extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w800, fontSize: 24),
           ),
-          const SizedBox(height: 16),
-          Material(
-            color: VColores.fondo,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _buscar(context),
-              child: const SizedBox(
-                height: 56,
-                child: Row(
-                  children: [
-                    SizedBox(width: 16),
-                    Icon(Icons.search, color: VColores.noche),
-                    SizedBox(width: 12),
-                    Text(
-                      'Buscar destino',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: VColores.grisTexto,
-                      ),
-                    ),
-                  ],
-                ),
+          const SizedBox(height: 14),
+          _Buscador(onTap: () => _buscar(context)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _Atajo(
+                icono: Icons.home_rounded,
+                texto: 'Casa',
+                onTap: () => _guardado(context, '¿Dónde queda tu casa?'),
               ),
-            ),
+              const SizedBox(width: 8),
+              _Atajo(
+                icono: Icons.work_rounded,
+                texto: 'Trabajo',
+                onTap: () => _guardado(context, '¿Dónde queda tu trabajo?'),
+              ),
+              const SizedBox(width: 8),
+              _Atajo(
+                icono: Icons.school_rounded,
+                texto: 'Estudios',
+                onTap: () => _guardado(context, '¿Dónde estudias?'),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
+          const Text(
+            'Elige cómo viajar',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               for (final t in TipoVehiculo.values) ...[
@@ -96,8 +103,10 @@ class PanelInicio extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 12),
-          for (final l in sugeridos)
+          const SizedBox(height: 14),
+          const _TarjetaPromo(),
+          const SizedBox(height: 10),
+          for (final l in sugeridos.take(2))
             _FilaLugar(
               lugar: l,
               reciente: p.recientes.contains(l),
@@ -107,6 +116,184 @@ class PanelInicio extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _guardado(BuildContext context, String titulo) async {
+    final pedido = context.read<Pedido>();
+    final lugar = await abrirBuscador(context, titulo: titulo);
+    if (lugar != null) pedido.elegirDestino(lugar);
+  }
+}
+
+/// Buscador grande, como en las apps más usadas.
+class _Buscador extends StatelessWidget {
+  const _Buscador({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Buscar destino',
+    excludeSemantics: true,
+    child: Material(
+      color: VColores.fondo,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          height: 58,
+          child: Row(
+            children: [
+              const SizedBox(width: 10),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  color: VColores.noche,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.search, color: VColores.lima, size: 20),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Buscar destino',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: VColores.grisTexto,
+                  ),
+                ),
+              ),
+              Container(
+                margin: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: VColores.blanco,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.schedule, size: 14, color: VColores.noche),
+                    SizedBox(width: 4),
+                    Text(
+                      'Ahora',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Acceso rápido a un lugar frecuente.
+class _Atajo extends StatelessWidget {
+  const _Atajo({required this.icono, required this.texto, required this.onTap});
+  final IconData icono;
+  final String texto;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Material(
+      color: VColores.blanco,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: VColores.borde),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icono, size: 18, color: VColores.noche),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  texto,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Tarjeta oscura que explica la idea de Viantto.
+class _TarjetaPromo extends StatelessWidget {
+  const _TarjetaPromo();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [VColores.noche, VColores.nocheClaro],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Row(
+      children: [
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tú pones el precio',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: VColores.lima,
+                ),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Ofrece cuánto quieres pagar y elige a tu conductor.',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.35,
+                  color: VColores.grisSobreNoche,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: VColores.blanco.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const IlustracionVehiculo(TipoVehiculo.mototaxi, ancho: 84),
+        ),
+      ],
+    ),
+  );
 }
 
 class _FilaLugar extends StatelessWidget {

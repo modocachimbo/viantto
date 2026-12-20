@@ -5,6 +5,7 @@ import '../../estado/pedido.dart';
 import '../../modelos.dart';
 import '../../tema.dart';
 import '../../widgets/comunes.dart';
+import '../../widgets/ilustraciones.dart';
 import '../../widgets/panel.dart';
 import '../seguridad.dart';
 
@@ -107,38 +108,37 @@ class PanelViaje extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              border: Border.all(color: VColores.borde),
-              borderRadius: BorderRadius.circular(16),
+              color: VColores.fondo,
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
               children: [
-                AvatarIniciales(c.iniciales, tamano: 48),
+                AvatarConductor(c),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${c.nombre} · ★ ${c.calificacion.toStringAsFixed(1)}',
+                        c.nombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
-                        '${c.vehiculo} · ${c.placa}',
+                        '★ ${c.calificacion.toStringAsFixed(1)} · ${c.viajes} viajes · ${c.vehiculo}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
                           color: VColores.grisTexto,
                         ),
                       ),
-                      Text(
-                        '${c.viajes} viajes',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: VColores.grisTexto,
-                        ),
-                      ),
+                      const SizedBox(height: 4),
+                      PlacaPeru(c.placa, grande: true),
                     ],
                   ),
                 ),

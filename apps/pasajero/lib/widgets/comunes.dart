@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../modelos.dart';
 import '../tema.dart';
+import 'ilustraciones.dart';
 
 /// Logos de la marca (archivos en assets/logos).
 class LogoViantto extends StatelessWidget {
@@ -234,39 +235,41 @@ class TarjetaVehiculo extends StatelessWidget {
       button: true,
       label: tipo.nombre,
       child: Material(
-        color: activa ? VColores.limaSuave : VColores.blanco,
+        color: activa ? VColores.limaSuave : VColores.fondo,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: activa ? VColores.noche : VColores.borde,
+            color: activa ? VColores.noche : VColores.fondo,
             width: activa ? 2 : 1,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
-          child: SizedBox(
-            height: precio == null ? 76 : 84,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                IconoVehiculo(tipo),
-                const SizedBox(height: 4),
+                IlustracionVehiculo(tipo, ancho: 60),
+                const SizedBox(height: 6),
                 Text(
                   tipo.nombre,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                if (precio != null)
-                  Text(
-                    'S/ $precio',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: VColores.grisTexto,
-                    ),
+                Text(
+                  precio == null ? 'desde S/ ${tipo.minimo}' : 'S/ $precio',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: VColores.grisTexto,
+                    fontWeight: FontWeight.w600,
                   ),
+                ),
               ],
             ),
           ),

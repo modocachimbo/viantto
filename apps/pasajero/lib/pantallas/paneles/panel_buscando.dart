@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import '../../estado/pedido.dart';
 import '../../modelos.dart';
 import '../../tema.dart';
 import '../../widgets/comunes.dart';
+import '../../widgets/ilustraciones.dart';
 import '../../widgets/panel.dart';
 
 /// Esperando ofertas: el pasajero ve las ofertas en vivo, puede subir su
@@ -55,6 +57,23 @@ class _PanelBuscandoState extends State<PanelBuscando> {
       ),
     );
     if (si ?? false) await p.cancelar();
+  }
+
+  /// Etiquetas que ayudan a comparar: la más barata, la más cercana y la
+  /// mejor calificada (solo cuando hay más de una oferta).
+  List<(String, IconData)> _insignias(Oferta o, List<Oferta> todas) {
+    if (todas.length < 2) return const [];
+    int menor(int Function(Oferta) f) => todas.map(f).reduce(math.min);
+    final mejorNota = todas
+        .map((x) => x.conductor.calificacion)
+        .reduce(math.max);
+    return [
+      if (o.precio == menor((x) => x.precio)) ('Mejor precio', Icons.sell),
+      if (o.minutosLlegada == menor((x) => x.minutosLlegada))
+        ('Más cerca', Icons.near_me),
+      if (o.conductor.calificacion == mejorNota)
+        ('Mejor calificado', Icons.star_rounded),
+    ];
   }
 
   @override
@@ -157,6 +176,7 @@ class _PanelBuscandoState extends State<PanelBuscando> {
                 child: _TarjetaOferta(
                   oferta: o,
                   ahora: ahora,
+                  insignias: _insignias(o, ofertas),
                   onAceptar: () => p.aceptar(o),
                   onRechazar: () => p.rechazar(o),
                 ),
@@ -173,12 +193,14 @@ class _TarjetaOferta extends StatelessWidget {
   const _TarjetaOferta({
     required this.oferta,
     required this.ahora,
+    required this.insignias,
     required this.onAceptar,
     required this.onRechazar,
   });
 
   final Oferta oferta;
   final DateTime ahora;
+  final List<(String, IconData)> insignias;
   final VoidCallback onAceptar;
   final VoidCallback onRechazar;
 
@@ -186,74 +208,152 @@ class _TarjetaOferta extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = oferta.conductor;
     final restante = oferta.vence.difference(ahora).inSeconds.clamp(0, 25);
-    final etiquetas = [
-      if (!oferta.esContraoferta) 'Acepta tu precio' else 'Contraoferta',
-      if (c.verificado) 'Verificado',
-      if (c.mujer) 'Conductora',
-    ];
+    final partes = c.nombre.split(' ');
+    final nombreCorto = partes.length > 1
+        ? '${partes.first} ${partes[1][0]}.'
+        : partes.first;
+    final destacada = insignias.isNotEmpty;
     return Container(
       decoration: BoxDecoration(
+        color: VColores.blanco,
         border: Border.all(
-          color: oferta.esContraoferta ? VColores.borde : VColores.noche,
-          width: oferta.esContraoferta ? 1 : 2,
+          color: destacada ? VColores.noche : VColores.borde,
+          width: destacada ? 2 : 1,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: VColores.noche.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (insignias.isNotEmpty || oferta.esContraoferta)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final (t, i) in insignias) Insignia(t, icono: i),
+                  if (oferta.esContraoferta)
+                    const Insignia(
+                      'Contraoferta',
+                      icono: Icons.swap_horiz,
+                      fondo: Color(0xFFFFF1D6),
+                      color: Color(0xFF8A5A00),
+                    ),
+                ],
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                AvatarIniciales(c.iniciales),
-                const SizedBox(width: 12),
+                AvatarConductor(c),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${c.nombre.split(' ').first} ${c.nombre.split(' ').length > 1 ? '${c.nombre.split(' ')[1][0]}.' : ''} · ★ ${c.calificacion.toStringAsFixed(1)}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              nombreCorto,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (c.verificado) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.verified,
+                              size: 16,
+                              color: Color(0xFF1E88E5),
+                              semanticLabel: 'Verificado',
+                            ),
+                          ],
+                        ],
                       ),
-                      Text(
-                        '${c.vehiculo} · ${c.placa}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: VColores.grisTexto,
-                        ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 16,
+                            color: Color(0xFFFFB300),
+                          ),
+                          const SizedBox(width: 2),
+                          Flexible(
+                            child: Text(
+                              '${c.calificacion.toStringAsFixed(1)} · ${c.viajes} viajes',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: VColores.grisTexto,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        etiquetas.join(' · '),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: VColores.exito,
-                        ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          PlacaPeru(c.placa),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              c.vehiculo,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: VColores.grisTexto,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
                       'S/ ${oferta.precio}',
                       style: const TextStyle(
-                        fontSize: 20,
+                        fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    Text(
-                      '${oferta.minutosLlegada} min',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: VColores.grisTexto,
+                    Container(
+                      margin: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: VColores.fondo,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${oferta.minutosLlegada} min',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -269,8 +369,11 @@ class _TarjetaOferta extends StatelessWidget {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: VColores.noche,
-                      minimumSize: const Size(0, 44),
+                      minimumSize: const Size(0, 46),
                       side: const BorderSide(color: VColores.borde),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       textStyle: const TextStyle(
                         fontFamily: 'Montserrat',
@@ -288,7 +391,10 @@ class _TarjetaOferta extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: VColores.lima,
                       foregroundColor: VColores.noche,
-                      minimumSize: const Size(0, 44),
+                      minimumSize: const Size(0, 46),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                       textStyle: const TextStyle(
                         fontFamily: 'Montserrat',
                         fontWeight: FontWeight.w800,
@@ -303,7 +409,7 @@ class _TarjetaOferta extends StatelessWidget {
           ),
           LinearProgressIndicator(
             value: restante / 25,
-            minHeight: 3,
+            minHeight: 4,
             backgroundColor: VColores.fondo,
             color: restante < 8 ? const Color(0xFFFFA726) : VColores.lima,
             semanticsLabel: 'La oferta vence en $restante segundos',

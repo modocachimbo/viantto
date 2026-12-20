@@ -71,7 +71,7 @@ class _PintorMapa extends CustomPainter {
     // Fondo y mar (Huacho mira al oeste).
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xFFE8EEEA),
+      Paint()..color = const Color(0xFFEDF0EA),
     );
 
     // Encuadre: todos los puntos dentro del área visible.
@@ -124,48 +124,142 @@ class _PintorMapa extends CustomPainter {
         ..lineTo(-10, size.height + 10)
         ..lineTo(-10, -10)
         ..close();
-      canvas.drawPath(mar, Paint()..color = const Color(0xFFCFE3F0));
+      // Franja de playa y luego el mar.
+      canvas.drawPath(
+        mar,
+        Paint()
+          ..color = const Color(0xFFF1E4C3)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 36,
+      );
+      canvas.drawPath(mar, Paint()..color = const Color(0xFFBFDDEE));
+      if (costaX > 150) {
+        _texto(
+          canvas,
+          'Océano Pacífico',
+          Offset(costaX - 140, size.height * 0.3),
+          color: const Color(0xFF5B8FAE),
+          tamano: 11,
+        );
+      }
     }
 
     // Calles: una cuadrícula ligeramente girada, que se mueve con el mapa.
-    final paso = math.max(28.0, escala * 0.0045);
+    final paso = math.max(30.0, escala * 0.0045);
     final origenRejilla = aPantalla(const Coordenada(-11.1067, -77.6050));
-    final grande = Paint()
-      ..color = const Color(0xFFFFFFFF)
-      ..strokeWidth = 9
-      ..strokeCap = StrokeCap.round;
-    final chica = Paint()
-      ..color = const Color(0xFFFFFFFF)
-      ..strokeWidth = 4;
     canvas.save();
     canvas.translate(origenRejilla.dx, origenRejilla.dy);
     canvas.rotate(-0.12);
     final alcance = size.longestSide * 1.6;
     final n = (alcance / paso).ceil();
-    for (var i = -n; i <= n; i++) {
-      final d = i * paso;
-      final p = i % 4 == 0 ? grande : chica;
-      canvas.drawLine(Offset(d, -alcance), Offset(d, alcance), p);
-      canvas.drawLine(Offset(-alcance, d), Offset(alcance, d), p);
-    }
-    // Algunas manzanas verdes (parques).
-    final parque = Paint()..color = const Color(0xFFD5E8D2);
-    for (final (x, y) in const [
+
+    // Manzanas con tonos que varían un poco, como casas y edificios.
+    const tonos = [Color(0xFFE6EAE3), Color(0xFFE1E6DF), Color(0xFFEAEDE6)];
+    final parque = Paint()..color = const Color(0xFFCFE6C8);
+    const parques = {
       (1, 1),
       (-3, 2),
       (5, -2),
       (-2, -5),
       (7, 6),
       (-6, 7),
-    ]) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x * paso + 4, y * paso + 4, paso - 8, paso - 8),
-          const Radius.circular(4),
-        ),
-        parque,
-      );
+      (0, 0),
+    };
+    final arbol = Paint()..color = const Color(0xFFB5D9A8);
+    // Solo las manzanas cerca de la pantalla, para no dibujar de más.
+    final rel = size.center(Offset.zero) - origenRejilla;
+    final cx = rel.dx * math.cos(0.12) - rel.dy * math.sin(0.12);
+    final cy = rel.dx * math.sin(0.12) + rel.dy * math.cos(0.12);
+    final radio = (size.longestSide * 0.75 / paso).ceil() + 1;
+    final ci = (cx / paso).floor();
+    final cj = (cy / paso).floor();
+    for (var i = ci - radio; i <= ci + radio; i++) {
+      for (var j = cj - radio; j <= cj + radio; j++) {
+        final r = Rect.fromLTWH(
+          i * paso + 5,
+          j * paso + 5,
+          paso - 10,
+          paso - 10,
+        );
+        if (parques.contains((i, j))) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(r, const Radius.circular(5)),
+            parque,
+          );
+          canvas.drawCircle(r.center, paso * 0.12, arbol);
+          canvas.drawCircle(
+            r.topLeft + Offset(paso * 0.2, paso * 0.2),
+            paso * 0.08,
+            arbol,
+          );
+          canvas.drawCircle(
+            r.bottomRight - Offset(paso * 0.2, paso * 0.2),
+            paso * 0.08,
+            arbol,
+          );
+        } else {
+          final h = (i * 73856093) ^ (j * 19349663);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(r, const Radius.circular(3)),
+            Paint()..color = tonos[h.abs() % tonos.length],
+          );
+        }
+      }
     }
+
+    final borde = Paint()
+      ..color = const Color(0xFFD5DCD4)
+      ..strokeWidth = 12;
+    final avenida = Paint()
+      ..color = const Color(0xFFFFFFFF)
+      ..strokeWidth = 10;
+    final calle = Paint()
+      ..color = const Color(0xFFFFFFFF)
+      ..strokeWidth = 5;
+    for (var i = -n; i <= n; i++) {
+      final d = i * paso;
+      if (i % 4 == 0) {
+        canvas.drawLine(Offset(d, -alcance), Offset(d, alcance), borde);
+        canvas.drawLine(Offset(-alcance, d), Offset(alcance, d), borde);
+      }
+    }
+    for (var i = -n; i <= n; i++) {
+      final d = i * paso;
+      final p = i % 4 == 0 ? avenida : calle;
+      canvas.drawLine(Offset(d, -alcance), Offset(d, alcance), p);
+      canvas.drawLine(Offset(-alcance, d), Offset(alcance, d), p);
+    }
+
+    // Panamericana Norte: vía amarilla en diagonal.
+    canvas.drawLine(
+      Offset(paso * 6, -alcance),
+      Offset(paso * 6 - alcance * 0.35, alcance),
+      Paint()
+        ..color = const Color(0xFFE9B949)
+        ..strokeWidth = 15,
+    );
+    canvas.drawLine(
+      Offset(paso * 6, -alcance),
+      Offset(paso * 6 - alcance * 0.35, alcance),
+      Paint()
+        ..color = const Color(0xFFFFD86B)
+        ..strokeWidth = 11,
+    );
+
+    // Nombres de algunas avenidas.
+    _texto(canvas, 'Av. 28 de Julio', Offset(paso * 0.6, -paso * 4 - 13));
+    _texto(canvas, 'Av. Echenique', Offset(paso * 0.6, paso * 4 - 13));
+    canvas.save();
+    canvas.translate(-paso * 4 - 4, paso * 1.2);
+    canvas.rotate(math.pi / 2);
+    _texto(canvas, 'Av. Grau', Offset.zero);
+    canvas.restore();
+    canvas.save();
+    canvas.translate(paso * 4 + 14, -paso * 2.8);
+    canvas.rotate(math.pi / 2);
+    _texto(canvas, 'Av. Túpac Amaru', Offset.zero);
+    canvas.restore();
+    _texto(canvas, 'Plaza de Armas', Offset(4, paso + 2), tamano: 9);
     canvas.restore();
 
     final o = aPantalla(origen);
@@ -185,9 +279,9 @@ class _PintorMapa extends CustomPainter {
       canvas.drawPath(
         parcial,
         Paint()
-          ..color = VColores.noche.withValues(alpha: 0.18)
+          ..color = VColores.blanco
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 11
+          ..strokeWidth = 12
           ..strokeCap = StrokeCap.round,
       );
       canvas.drawPath(
@@ -195,7 +289,15 @@ class _PintorMapa extends CustomPainter {
         Paint()
           ..color = VColores.noche
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 5
+          ..strokeWidth = 6
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawPath(
+        parcial,
+        Paint()
+          ..color = VColores.lima
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
           ..strokeCap = StrokeCap.round,
       );
       // Destino: cuadrado lima.
@@ -243,6 +345,29 @@ class _PintorMapa extends CustomPainter {
         ..close();
       canvas.drawPath(flecha, Paint()..color = VColores.lima);
     }
+  }
+
+  void _texto(
+    Canvas canvas,
+    String texto,
+    Offset en, {
+    Color color = const Color(0xFF6B7B75),
+    double tamano = 10,
+  }) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: texto,
+        style: TextStyle(
+          fontFamily: 'Montserrat',
+          fontSize: tamano,
+          fontWeight: FontWeight.w700,
+          color: color,
+          letterSpacing: 0.3,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, en);
   }
 
   @override

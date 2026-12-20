@@ -8,6 +8,7 @@ import '../modelos.dart';
 import '../servicios/servicio_auth.dart';
 import '../tema.dart';
 import '../widgets/comunes.dart';
+import '../widgets/ilustraciones.dart';
 import 'principal.dart';
 
 /// Contenido centrado y con ancho máximo, para que en tablet no se estire.
@@ -43,7 +44,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
     ),
     (
       Icons.two_wheeler_outlined,
-      'Taxi, mototaxi o moto',
+      'Taxi, mototaxi, moto o carga',
       'Elige el vehículo que necesitas en Huacho, Huaura y alrededores.',
     ),
     (
@@ -97,15 +98,22 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
                       return Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 150,
-                            height: 150,
-                            decoration: BoxDecoration(
-                              color: VColores.nocheClaro,
-                              borderRadius: BorderRadius.circular(40),
+                          if (i == 1)
+                            const _Vehiculos()
+                          else
+                            Container(
+                              width: 150,
+                              height: 150,
+                              decoration: BoxDecoration(
+                                color: VColores.nocheClaro,
+                                borderRadius: BorderRadius.circular(40),
+                              ),
+                              child: Icon(
+                                icono,
+                                size: 72,
+                                color: VColores.lima,
+                              ),
                             ),
-                            child: Icon(icono, size: 72, color: VColores.lima),
-                          ),
                           const SizedBox(height: 36),
                           Text(
                             titulo,
@@ -440,5 +448,55 @@ void _entrar(BuildContext context, Usuario u) {
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(builder: (_) => const PantallaPrincipal()),
     (_) => false,
+  );
+}
+
+/// Los cuatro vehículos de Viantto, dibujados.
+class _Vehiculos extends StatelessWidget {
+  const _Vehiculos();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: VColores.nocheClaro,
+      borderRadius: BorderRadius.circular(36),
+    ),
+    child: Column(
+      children: [
+        for (final fila in const [
+          [TipoVehiculo.taxi, TipoVehiculo.mototaxi],
+          [TipoVehiculo.moto, TipoVehiculo.carga],
+        ])
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final t in fila)
+                Container(
+                  margin: const EdgeInsets.all(5),
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+                  decoration: BoxDecoration(
+                    color: VColores.blanco,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      IlustracionVehiculo(t, ancho: 92),
+                      const SizedBox(height: 4),
+                      Text(
+                        t.nombre,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: VColores.noche,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+      ],
+    ),
   );
 }
